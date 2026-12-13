@@ -255,6 +255,8 @@ ggplot(totales_sexo, aes(x = Causa, y = Total, fill = Sexo)) +
   scale_x_discrete(labels = function(x) str_wrap(x, 20)) +
   labs(title = "Defunciones por causa y sexo", x = "Causas", y = "Defunciones") +
   theme_minimal()
+
+ggsave("img/deaths_by_cause_sex.png", width = 8, height = 5)
 ```
 
 
@@ -286,6 +288,8 @@ ggplot(filtro_aplicados, aes(x = Edad, y = Total, color = Sexo, shape = Sexo)) +
       x = "Grupos de edades", y = "Defunciones") +
       theme_minimal() + 
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+ggsave("img/deaths_by_age_sex.png", width = 8, height = 9) 
 ```
 
 # Interpretación de los resultados obtenidos
