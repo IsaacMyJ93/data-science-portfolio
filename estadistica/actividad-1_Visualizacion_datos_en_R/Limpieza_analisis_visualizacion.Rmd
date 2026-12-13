@@ -1,0 +1,344 @@
+
+---
+title: "ACTIVIDAD-T1"
+author: "Montero Jimenez Isaac"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    theme: cerulean
+  word_document:
+    toc: true
+    toc_depth: '2'
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+```{r setup, include=FALSE}
+library(tidyverse) 
+library(knitr)
+library(ggplot2)
+library(dplyr)
+
+knitr::opts_chunk$set(   
+echo = FALSE, 
+message = FALSE, 
+warning = FALSE 
+)
+```
+<style>
+ body {
+ text-align: justify
+}
+</style>
+
+# Importar datos
+
+## Cargar los datos 
+Problemas con los miles, obligo a leer como texto primero la columna Total.
+
+**Código R:**
+```{r cargar_datos, echo=TRUE}
+  datos <- read.csv("Defunciones_causa_edad_sexo.csv",
+    sep = ";",
+    fileEncoding = "latin1",
+    check.names = FALSE,
+    colClasses = c(Total = "character")
+)
+```
+
+# Exploración
+
+## Primer vistazo
+
+**Código R:**
+```{r primer_vistazo,  echo=TRUE}
+head(datos)
+```
+
+## Nombre de las columnas
+
+**Código R:**
+```{r nombre_colum,  echo=TRUE}
+names(datos)
+```
+## Tipado de las columnas
+
+**Código R:**
+```{r estructur_obj_tipado,  echo=TRUE}
+  str(datos)
+```
+
+## Resumen completo
+
+**Código R:**
+
+```{r resumen, echo=TRUE}
+summary(datos)
+```
+
+
+## Número total de registros y columnas
+
+**Código R:**
+
+```{r dimensiones, echo=TRUE}
+   dim(datos)
+```
+
+# Limpieza y tratamiento
+
+La columna **Total** contiene números con el punto como separador de miles, elimino el punto con `sub`y después la convierto a número.
+
+**Código R:**
+```{r, echo=TRUE}
+ datos$Total <- as.numeric(gsub("\\.", "", datos$Total))
+```
+
+Ahora es de clase y tipo:
+
+**Código R:**
+
+```{r class_tipo, echo=TRUE}
+class(datos$Total)
+typeof(datos$Total)
+```
+## (NA)
+
+No hay espacios en blanco, pero necesito comprobar que no hay NA.
+
+**Código R:**
+```{r datos_na, echo=TRUE}
+colSums(is.na(datos))
+```
+
+## Duplicados
+
+Prueba de duplicados en filas completas.
+
+**Código R:**
+```{r duplicados, echo=TRUE}
+sum(duplicated(datos))
+```
+## Categóricas a factores
+
+Pasaré los datos cualitativos a factor; de esta forma, R me proporciona un mejor manejo de los datos. También cambiaré el nombre 
+de la columna Causas (lista reducida) por Causa simplemente.
+
+**Código R:**
+```{r, echo=TRUE}
+library(dplyr)
+
+datos <- datos %>% 
+  rename(Causa = `Causas (lista reducida)`)
+
+datos$Edad <- factor(datos$Edad)
+datos$Causa <- factor(datos$Causa)
+datos$Sexo <- factor(datos$Sexo)
+
+summary(datos) |>
+  kable(caption = "Resumen de los datos")
+```
+
+## Únicos
+
+**Código R:**
+```{r, echo=TRUE}
+data.frame(Edad = sort(unique(datos$Edad))) |>
+  kable()
+ 
+data.frame(Causas = sort(unique(datos$Causa))) |>
+  kable()
+
+data.frame(Sexos = sort(unique(datos$Sexo))) |>
+  kable()
+```
+Una vez factorizados y ordenados, puedo ver que en los intervalos de edad hay desorden. Ahora es 
+de clase `r class(datos$Edad)`, por lo que le daré el orden de lectura del archivo usando **levels**.
+
+**Código R:**
+```{r factorizar_edad, echo=TRUE}
+datos$Edad <- factor(datos$Edad, levels = unique(datos$Edad))
+
+data.frame(Edad = levels(datos$Edad)) |>
+  kable()
+```
+
+
+# Aplicar filtros:
+
+**Se aplican los siguientes filtros a los datos:**
+
+- *Sexo que sea distinto de "Ambos sexos"* 
+
+- *`Causas (lista reducida): "037 Leucemia"   ,"050 Meningitis (otras en 003)", "051 Enfermedad de Alzheimer"*
+                
+- *Edad que sea distinta de "Todas las edades" y "Menores de 1 año"*
+
+**Código R:**
+```{r filtrado, echo=TRUE}
+  filtro_aplicados <- datos %>%
+    filter(
+      Sexo != "Ambos sexos",
+      Causa %in% c("037 Leucemia",
+                   "050 Meningitis (otras en 003)",
+                   "051 Enfermedad de Alzheimer"),
+      !Edad %in% c("Todas las edades", "Menores de 1 año")
+    ) 
+  
+  filtro_aplicados <- droplevels(filtro_aplicados)
+  filtro_aplicados %>%
+    kable()
+  
+```
+
+# Cuestiones:
+
+## ¿Cuál sería el intervalo de edad que ha tenido más defunciones?
+
+**Código R:**
+```{r filtrado2, echo=TRUE}
+intervalo_edad <- filtro_aplicados %>%
+  group_by(Edad) %>%
+  summarise(Total = sum(Total), .groups = "drop") %>%
+  arrange(desc(Total))
+
+intervalo_edad %>% kable(caption = "Defunciones por intervalo de edad (3 causas, hombres y mujeres)")
+```
+
+**El intervalo de edad que ha tenido más defunciones es:**
+
+**Código R:**
+```{r, echo=TRUE}
+max_defunciones = intervalo_edad %>% slice_max(Total, n = 1)
+max_defunciones %>% 
+  kable()
+```
+
+**Respuesta:** el intervalo con más defunciones es **`r max_defunciones$Edad`**, con `r max_defunciones$Total` defunciones.
+
+## El nombre de la causa con la media de defunciones por año más alta.
+
+Los datos corresponden a un único año, por lo que la media se calcula para cada causa sobre sus registros por grupo de edad y sexo.
+
+**Código R:**
+```{r filtrado3, echo=TRUE}
+media_causa <- filtro_aplicados %>%
+  group_by(Causa) %>%
+  summarise(Defunciones = sum(Total), Media = round(mean(Total), 2), .groups = "drop") %>%
+  arrange(desc(Media))
+
+media_causa %>% kable(caption = "Defunciones totales y media por causa (datos filtrados)")
+nombre_causa <- media_causa %>% slice_max(Media, n = 1) %>% pull(Causa)
+```
+
+**Es:** `r nombre_causa`, con una media de `r round(max(media_causa$Media), 2)` defunciones.
+
+# Visualizaciones:
+
+## Diagrama de barras
+
+**Código R:**
+```{r diagram_barra, echo=TRUE}
+library(stringr)
+
+totales_sexo <- filtro_aplicados %>%
+  group_by(Causa, Sexo) %>%
+  summarise(Total = sum(Total), .groups = "drop")
+
+totales_sexo %>% kable(caption = "Defunciones totales por causa y sexo")
+
+ggplot(totales_sexo, aes(x = Causa, y = Total, fill = Sexo)) +
+  geom_col(position = "dodge") +
+  scale_x_discrete(labels = function(x) str_wrap(x, 20)) +
+  labs(title = "Defunciones por causa y sexo", x = "Causas", y = "Defunciones") +
+  theme_minimal()
+```
+
+
+*	Un diagrama de barras por edad que muestre la distribución de las defunciones por causas. Cada barra representaría una causa de defunción, y estaría dividida en grupos de edad.
+
+**Código R:**
+```{r diagrama2, echo=TRUE}
+ggplot(filtro_aplicados, aes(x = Causa, y = Total, fill = Edad)) +
+  geom_col() +
+  scale_x_discrete(labels = function(x) str_wrap(x, 20)) +
+  scale_fill_viridis_d() +
+  labs(title = "Defunciones por causas y grupos de edad", 
+  x = "Causas", y = "Defunciones", fill = "Edad") +
+  theme_minimal()
+```
+
+
+*	Un gráfico de dispersión podría utilizarse para mostrar la relación entre la edad y el número de defunciones para cada causa, con puntos separados por sexo. Esto puede revelar patrones o tendencias en la mortalidad relacionadas con la edad.
+
+## Diagrama de dispersión (Scatter Plot)
+
+**Código R:**
+```{r diagram_dispersion, echo=TRUE}
+ggplot(filtro_aplicados, aes(x = Edad, y = Total, color = Sexo, shape = Sexo)) +
+      geom_point(size = 2, position = position_dodge(width = 0.5)) +
+      facet_wrap(~ Causa, scales = "free_y", ncol = 1,
+                 labeller = label_wrap_gen(40)) + 
+      labs(title = "Relación entre edad y defunciones", 
+      x = "Grupos de edades", y = "Defunciones") +
+      theme_minimal() + 
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+# Interpretación de los resultados obtenidos
+
+Todos los resultados se han calculado sobre los <u>datos filtrados</u>: hombres y mujeres por separado, las causas leucemia, meningitis y enfermedad de Alzheimer, y edades de 1 año en adelante. En total suman **8.355 defunciones**.
+
+**Respuestas a las cuestiones**
+
+- **Intervalo de edad con más defunciones:** de 85 a 89 años, con 2.233 defunciones.
+
+- **Causa con la media de defunciones más alta:** la <u>enfermedad de Alzheimer</u>, con una **media de 165,9 defunciones** por grupo de edad y sexo. Le <u>siguen la leucemia</u> **(41,45)** y <u>la meningitis</u> **(1,53)**. Como los datos corresponden a un único año, la media se calcula sobre los registros de cada grupo de edad y sexo.
+
+**Primer diagrama: defunciones por causa y sexo**
+
+De las tres causas analizadas, <u>la enfermedad de Alzheimer es la que registra más defunciones</u>: **6.636**, el **79,4 %** del total. <u>La leucemia</u> suma **1.658 (19,8 %)** y <u>la meningitis</u> solo **61 (0,7 %)**.
+
+**Por sexo, cada causa se comporta de forma distinta:**
+
+- **Alzheimer:** se registran **4.781 defunciones en mujeres** y **1.855 en hombres**. <u>Las mujeres concentran el **72 %** de las defunciones por esta causa</u>, unas **2,6 veces más que los hombres**.
+
+- **Leucemia:** se registran **964 defunciones en hombres** y **694 en mujeres**. <u>Los hombres **concentran el 58,1 %**</u>.
+
+- **Meningitis:** se registran **33 defunciones en hombres** y **28 en mujeres**. Con cifras tan bajas, esta diferencia <u>no permite afirmar que la causa afecte más a un sexo que al otro</u>.
+
+**Segundo diagrama: defunciones por causa y grupo de edad**
+
+- **Alzheimer:** no se registra ninguna defunción <u>hasta los **44 años**</u> y <u>apenas hay casos **antes de los 65</u>**. A partir de ahí el número crece de forma muy marcada: el **84,5 %** de las defunciones se produce en personas de **80 años o más**. El <u>máximo está en el grupo de **85 a 89 años (1.960)**</u>, seguido <u>muy de cerca</u> por el de **90 a 94 (1.791)**. El <u>descenso claro</u> solo aparece en el grupo de **95 años y más (739)**.
+
+- **Leucemia:** <u>aparece en todos los grupos de edad</u>, aunque con **valores muy bajos antes de los 50 años (el 6,3 % del total)**. El **88,6 %** de las defunciones se concentra a partir de los **60 años**. <u>El máximo</u> está entre los **75 y los 89 años**, con valores muy <u>parecidos en los tres grupos **(271, 276 y 264)**</u>.
+
+- **Meningitis:** es la <u>causa con menos defunciones</u>. Aparecen <u>casos aislados en edades jóvenes</u>, pero el **65,6 %** se produce a partir de los **60 años**.
+
+**Gráfica de dispersión: relación entre edad y defunciones por sexo**
+
+- **Leucemia.** Hasta los **50 años**, hombres y mujeres presentan cifras bajas y parecidas. [A partir de los **60 años** las defunciones aumentan en ambos sexos, pero más en los hombres]{.underline}. Los hombres alcanzan su máximo entre los **75 y los 84 años (171 y 170)**, mientras que [las mujeres lo alcanzan más tarde, entre los **85 y los 89 años (125)**]{.underline}. En el grupo de **95 años y más** se invierte la relación: [hay más defunciones de mujeres (**45**) que de hombres (**21**)]{.underline}.
+
+**Alzheimer.** Hasta los **50 años** los valores son nulos o casi nulos en ambos sexos. [Desde los **55 años** las defunciones de mujeres superan a las de hombres, y la diferencia crece con la edad]{.underline}. Los dos sexos alcanzan su máximo en el grupo de **85 a 89 años**: **540 hombres** y **1.420 mujeres**. A partir de ese grupo, las defunciones masculinas bajan con más rapidez, mientras que las femeninas se mantienen altas entre los **90 y los 94 años (1.382)**. Por eso, [en el grupo de **95 años y más** las mujeres casi multiplican por nueve a los hombres (**664** frente a **75**)]{.underline}.
+
+**Meningitis.** Los valores por grupo de edad y sexo oscilan entre **0 y 6 defunciones**, así que [no se puede identificar una tendencia fiable]{.underline}.
+
+**Limitaciones del análisis**
+
+- Los datos corresponden a **un único año**, por lo que no permiten estudiar cómo evolucionan las defunciones en el tiempo.
+
+- Son **cifras absolutas, no tasas por habitante**. En edades avanzadas hay más mujeres que hombres en la población, y eso puede explicar en parte que se registren más defunciones femeninas en los grupos de más edad. [Para comparar el riesgo entre sexos habría que calcular tasas]{.underline}.
+
+- Se han excluido los **menores de 1 año** y solo se analizan **tres causas**, así que las conclusiones no se pueden extender a la mortalidad general.
+
+- Los datos recogen **defunciones, no casos diagnosticados**, por lo que no informan sobre la incidencia de las enfermedades.
+
+- El análisis es **descriptivo**: muestra diferencias, pero [no permite explicar sus causas]{.underline}.
+
+**Conclusión general**
+
+En las tres causas analizadas, [la **edad** es el factor que más se relaciona con el número de defunciones]{.underline}. La gran mayoría se concentra a partir de los **60 años**, y en el caso del Alzheimer, a partir de los **80**. Las diferencias por sexo dependen de la causa: [en el **Alzheimer** se registran muchas más defunciones de **mujeres**, en la **leucemia** predominan las de **hombres**]{.underline} y en la **meningitis** el número de casos es demasiado bajo para sacar conclusiones. Al tratarse de cifras absolutas de un único año, [estas diferencias describen lo que ocurrió en el periodo estudiado, pero no demuestran un mayor riesgo en uno u otro sexo]{.underline}.
+
