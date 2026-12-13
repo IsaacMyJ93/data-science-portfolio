@@ -6,7 +6,7 @@
 
 This project analyzes mortality statistics in Spain using R. It covers the full workflow: data import, cleaning, transformation, exploratory analysis and visualization. The goal is to identify mortality patterns by age group and sex for three causes of death: **leukemia**, **meningitis** and **Alzheimer's disease**.
 
-📄 **[View the full HTML report]("https://isaacmyj93.github.io/data-science-portfolio/Limpieza_analisis_visualizacion.html")**
+📄 **[View the full HTML report]("https://isaacmyj93.github.io/data-science-portfolio/estadistica/actividad-1_Visualizacion_datos_en_R/Limpieza_analisis_visualizacion.html")**
 
 ## Key findings
 
