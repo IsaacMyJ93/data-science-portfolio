@@ -19,7 +19,7 @@ I am a software developer with a background in **Multiplatform Application Devel
 |---|---|
 | Programming | Java, Python, SQL, R |
 | Backend | Spring Boot, REST APIs |
-| Databases | MySQL, PostgreSQL |
+| Databases | MySQL, PostgreSQL, NoSQL|
 | Data Analysis | R (tidyverse, ggplot2), R Markdown, Pandas |
 | Tools | Git, GitHub, IntelliJ IDEA, RStudio, VS Code |
 
@@ -46,8 +46,8 @@ I am looking for opportunities as a **Junior Software Developer**, **Backend Dev
 ## Contact
 
 - **GitHub:** [@IsaacMyJ93](https://github.com/IsaacMyJ93)
-- **LinkedIn:** [Isaac Montero Jiménez](https://www.linkedin.com/in/TU-USUARIO)
-- **Email:** tu.email@ejemplo.com
+- **LinkedIn:** [Isaac Montero Jiménez](https://www.linkedin.com/in/isaac-montero-fintech/)
+- **Email:** isaacmyj.swiss@gmail.com
 
 ---
 
